@@ -1,0 +1,4 @@
+# Mac が自動で作るファイル
+.DS_Store
+# Windows が自動で作るファイル
+Thumbs.db

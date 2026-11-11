@@ -1,0 +1,73 @@
+<!doctype html>
+<!--
+  simple-index.html — シンプル版じゃんけんゲームの骨組み
+  ・スコア表示
+  ・じゃんけんの手を選ぶボタン
+  ・結果の表示
+  ・効果音の ON/OFF とリセットのボタン
+  ・勝敗の効果音
+-->
+<!-- 文書の言語を日本語に設定（読み上げや自動翻訳の手がかりになる） -->
+<html lang="ja">
+<head>
+  <!-- 文字コードを UTF-8 に設定（日本語を正しく表示するために重要） -->
+  <meta charset="utf-8">
+  <!-- スマートフォンなどの画面幅に合わせて表示を最適化 -->
+  <meta name="viewport" content="width=device-width">
+  <!-- ブラウザのタブに表示されるタイトル -->
+  <title>シンプルじゃんけんゲーム</title>
+  <link rel="icon" href="images/favicon.ico" sizes="any">
+  <!-- 見た目を整える CSS -->
+  <link rel="stylesheet" href="stylesheets/simple.css">
+  <!-- ゲームの動きを作る JavaScript
+       defer を付けると HTML をすべて読み終えてから実行されるので、
+       <head> に書いてもボタンなどの要素を確実に見つけられる -->
+  <script src="javascripts/simple.js" defer></script>
+</head>
+<body>
+  <!-- ゲーム全体。<main> はページの主要な内容を表す -->
+  <main class="game">
+    <h1>シンプルじゃんけん</h1>
+
+    <!-- スコア表示。<dl> は「項目名と値」の組を表すリスト -->
+    <dl class="score">
+      <div>
+        <dt>あなた</dt>
+        <dd data-ui="player-score">0</dd>
+      </div>
+      <div>
+        <dt>コンピュータ</dt>
+        <dd data-ui="computer-score">0</dd>
+      </div>
+    </dl>
+
+    <!-- じゃんけんの手を選ぶボタン
+         data-hand にどの手かを書いておき、JavaScript から読み取る
+         絵文字だけでは読み上げが分かりにくいので aria-label で名前を付ける -->
+    <div class="choices" role="group" aria-label="あなたの手">
+      <button type="button" class="choice" data-hand="guu" aria-label="グー">✊</button>
+      <button type="button" class="choice" data-hand="choki" aria-label="チョキ">✌️</button>
+      <button type="button" class="choice" data-hand="paa" aria-label="パー">✋</button>
+    </div>
+
+    <!-- 結果の表示
+         aria-live="polite" を付けると、内容が変わったときにスクリーンリーダーが読み上げる -->
+    <div class="result" aria-live="polite">
+      <p class="result-message" data-ui="result">手を選んでください！</p>
+      <p class="result-computer" data-ui="computer-hand"></p>
+    </div>
+
+    <!-- 操作のボタン。効果音の ON/OFF は、押された状態かどうかを aria-pressed で伝える -->
+    <div class="actions">
+      <button type="button" class="sound-toggle" data-action="toggle-sound" aria-pressed="true">効果音</button>
+      <button type="button" class="reset" data-action="reset">リセット</button>
+    </div>
+  </main>
+
+  <!-- 勝敗の効果音。data-sound の値は、勝敗を表す値（player・computer・draw）とそろえる。
+       短い音なので preload="auto" で先に読み込み、勝敗が出た瞬間に鳴らせるようにする -->
+  <audio data-sound="player" src="sounds/win.mp3" preload="auto"></audio>
+  <audio data-sound="computer" src="sounds/lose.mp3" preload="auto"></audio>
+  <audio data-sound="draw" src="sounds/draw.mp3" preload="auto"></audio>
+</body>
+</html>

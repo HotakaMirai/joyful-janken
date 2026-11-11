@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>じゃんけんゲーム</title>
+  <meta name="description" content="コンピュータと対戦するじゃんけんゲーム。成績の保存、ファイルへの書き出し・読み込み、オフラインでの利用に対応しています。">
+
+  <!-- アイコン -->
+  <link rel="icon" href="images/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon-180x180.png">
+
+  <!-- PWA：アプリ名やアイコンは manifest に書く。ブラウザの枠の色は明暗で切り替える -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#fdf8f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1f1c1c" media="(prefers-color-scheme: dark)">
+
+  <link rel="stylesheet" href="stylesheets/style.css">
+  <!-- file:// で直接開いても動くよう、モジュールではなく通常のスクリプトを defer で読む -->
+  <script src="javascripts/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へスキップ</a>
+
+  <!-- 画面で使うアイコン。<use href="#i-…"> で呼び出し、色は currentColor で文字色に揃える -->
+  <svg class="icon-sprite" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.7a1 1 0 0 0 1.6-.77V5.57a1 1 0 0 0-1.6-.77L8 8.5H5a1 1 0 0 0-1 1Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.7a1 1 0 0 0 1.6-.77V5.57a1 1 0 0 0-1.6-.77L8 8.5H5a1 1 0 0 0-1 1Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m17 9.5 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 7h15M10 7V5h4v2m-7 0 .8 12a1 1 0 0 0 1 .93h6.4a1 1 0 0 0 1-.93L17 7"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5 19V13m5 6V8m5 11v-8m5 8V5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <h1 class="site-title">じゃんけんゲーム</h1>
+    <div class="header-actions">
+      <!-- 狭い画面だけに出す。押すと対戦成績のパネルを下から開く -->
+      <button type="button" class="button record-toggle" data-action="open-record" aria-expanded="false" aria-controls="record">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>成績
+      </button>
+      <!-- 音の ON/OFF。押された状態を aria-pressed で伝える -->
+      <button type="button" class="icon-button" data-action="toggle-sound" aria-pressed="true" aria-label="音を鳴らす">
+        <svg class="icon icon-on" aria-hidden="true"><use href="#i-sound"/></svg>
+        <svg class="icon icon-off" aria-hidden="true"><use href="#i-mute"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <!-- ===== 対戦 ===== -->
+    <section class="game" data-ui="game" data-state="idle" aria-labelledby="game-h">
+      <h2 id="game-h" class="visually-hidden">対戦</h2>
+
+      <!-- 狭い画面だけに出す、勝敗の小さな集計 -->
+      <p class="score-strip">
+        <span data-result="win">勝ち <b data-ui="mini-win">0</b></span>
+        <span data-result="lose">負け <b data-ui="mini-lose">0</b></span>
+        <span data-result="draw">あいこ <b data-ui="mini-draw">0</b></span>
+      </p>
+
+      <figure class="opponent">
+        <div class="opponent-stage">
+          <img class="opponent-hand" data-ui="computer-hand" src="images/guu.webp" alt="コンピュータの手：グー" width="512" height="512">
+        </div>
+        <figcaption class="opponent-name">コンピュータ</figcaption>
+      </figure>
+
+      <p class="message" data-ui="message" role="status">「じゃんけんを はじめる」を押してね</p>
+      <noscript><p class="message message-warn">このゲームで遊ぶには JavaScript を有効にしてください。</p></noscript>
+
+      <div class="hand-picker" role="group" aria-label="あなたの手">
+        <button type="button" class="hand-button" data-hand="guu" disabled>
+          <img src="images/guu.webp" alt="" width="512" height="512">
+          <span>グー</span>
+        </button>
+        <button type="button" class="hand-button" data-hand="choki" disabled>
+          <img src="images/choki.webp" alt="" width="512" height="512">
+          <span>チョキ</span>
+        </button>
+        <button type="button" class="hand-button" data-hand="paa" disabled>
+          <img src="images/paa.webp" alt="" width="512" height="512">
+          <span>パー</span>
+        </button>
+      </div>
+
+      <button type="button" class="button button-primary start-button" data-action="start">
+        <svg class="icon icon-start" aria-hidden="true"><use href="#i-play"/></svg>
+        <svg class="icon icon-again" aria-hidden="true"><use href="#i-redo"/></svg>
+        <span data-ui="start-label">じゃんけんを はじめる</span>
+      </button>
+    </section>
+
+    <!-- ===== 対戦成績 ===== -->
+    <!-- 広い画面では右側に並べ、狭い画面では下から開くパネルにする -->
+    <section id="record" class="record" data-ui="record" aria-labelledby="record-h">
+      <div class="record-header">
+        <h2 id="record-h" class="record-title">対戦成績</h2>
+        <button type="button" class="icon-button record-close" data-action="close-record" aria-label="対戦成績を閉じる">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <dl class="stats">
+        <div class="stat" data-result="win"><dt>勝ち</dt><dd data-ui="stat-win">0</dd></div>
+        <div class="stat" data-result="lose"><dt>負け</dt><dd data-ui="stat-lose">0</dd></div>
+        <div class="stat" data-result="draw"><dt>あいこ</dt><dd data-ui="stat-draw">0</dd></div>
+        <div class="stat"><dt>勝率</dt><dd data-ui="stat-rate">―</dd></div>
+      </dl>
+      <p class="record-summary" data-ui="summary">まだ対戦していません</p>
+
+      <h3 id="history-h" class="record-heading history-part">最近の対戦 <span class="history-count" data-ui="history-count"></span></h3>
+      <!-- 収まらない分は、この欄の中でスクロールする。キーボードでもスクロールできるよう tabindex を付ける -->
+      <ol class="history history-part" data-ui="history" tabindex="0" aria-labelledby="history-h"></ol>
+      <p class="history-empty history-part" data-ui="history-empty">対戦するとここに記録されます。</p>
+
+      <h3 class="record-heading">成績データ</h3>
+      <p class="record-note">成績はこのブラウザに自動で保存されます。別の端末へ移すときは、ファイルに書き出して、移した先で読み込みます。</p>
+      <div class="data-actions">
+        <button type="button" class="button" data-action="export" aria-label="成績をファイルに書き出す">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>書き出す
+        </button>
+        <button type="button" class="button" data-action="import" aria-label="ファイルから成績を読み込む">
+          <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>読み込む
+        </button>
+        <button type="button" class="button button-danger" data-action="reset" aria-label="成績をリセットする">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>リセット
+        </button>
+        <!-- ファイル選択の画面は「読み込む」ボタンから開く -->
+        <input type="file" accept=".json,application/json" data-ui="import-file" hidden>
+      </div>
+      <p class="data-message" data-ui="data-message" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>BGM「<a href="https://opengameart.org/content/lets-battle-0" target="_blank" rel="noopener noreferrer">Let's battle!</a>」：<a href="https://opengameart.org/users/haruta" target="_blank" rel="noopener noreferrer">haruta</a>（OpenGameArt.org・CC0）
+      ／ 効果音：<a href="https://soundeffect-lab.info/" target="_blank" rel="noopener noreferrer">効果音ラボ</a>（声優：音枝優日・藤堂れんげ・IC）</p>
+    <p><small>© 2022–2026 アトリヱ未來</small></p>
+  </footer>
+
+  <!-- 確認ダイアログ。method="dialog" のフォームは、押したボタンの value を returnValue に入れて閉じる -->
+  <dialog class="confirm" data-ui="confirm" aria-labelledby="confirm-h">
+    <form method="dialog">
+      <h2 id="confirm-h" class="confirm-title" data-ui="confirm-title">確認</h2>
+      <p data-ui="confirm-text"></p>
+      <div class="confirm-actions">
+        <button type="submit" class="button" value="cancel" autofocus>やめる</button>
+        <button type="submit" class="button button-danger" value="ok" data-ui="confirm-ok">実行する</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 新しい版の通知（Service Worker が更新を見つけたときに表示） -->
+  <div class="update-bar" data-ui="update-bar" role="status" hidden>
+    <p>新しい版があります。</p>
+    <button type="button" class="button button-primary" data-action="apply-update">更新する</button>
+  </div>
+
+  <!-- 音声。BGM は再生するまで読み込まない -->
+  <audio data-sound="bgm" src="sounds/bgm.mp3" preload="none" loop></audio>
+  <audio data-sound="win" src="sounds/win.mp3" preload="auto"></audio>
+  <audio data-sound="lose" src="sounds/lose.mp3" preload="auto"></audio>
+  <audio data-sound="draw" src="sounds/draw.mp3" preload="auto"></audio>
+</body>
+</html>
