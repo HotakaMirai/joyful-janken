@@ -19,7 +19,7 @@ const HANDS = {
 
 // 勝敗ごとのメッセージ
 const MESSAGES = {
-  player:   "あなたの勝ちです！",
+  player:   "やったね！あなたの勝ち！",
   computer: "コンピュータの勝ちです！",
   draw:     "あいこです！",
 };
